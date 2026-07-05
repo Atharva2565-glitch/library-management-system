@@ -1,4 +1,6 @@
 package src.gui;
+import src.Book;
+import src.Main;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
@@ -62,21 +64,22 @@ public class AddBookFrame extends JFrame {
         SaveButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                // Get the book details from the text fields
                 int id = Integer.parseInt(idField.getText());
-                String name = nameField.getText();
-                String author = authorField.getText();
-                String language = languageField.getText();
 
+String name = nameField.getText();
+String author = authorField.getText();
+String language = languageField.getText();
 
-                // Show a confirmation message
-                JOptionPane.showMessageDialog(AddBookFrame.this, "Book added successfully!");
+Book book = new Book(id, name, author, language);
 
-                // Clear the text fields for new input
-                idField.setText("");
-                nameField.setText("");
-                authorField.setText("");
-                languageField.setText("");
+Main.addBook(book);
+
+JOptionPane.showMessageDialog(
+        AddBookFrame.this,
+        "Book Added Successfully!"
+);
+
+dispose();
             }
         });
         JButton cancelButton = new JButton("Cancel");

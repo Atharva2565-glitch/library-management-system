@@ -476,4 +476,10 @@ public class Main {
             System.out.println("Error Loading File!");
         }
     }
+    public static void addBook(Book book) {
+
+    books.add(book);
+    saveBooks();
+
+}
 }
