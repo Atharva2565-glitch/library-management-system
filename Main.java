@@ -1,5 +1,7 @@
 // Scanner — read input from keyboard (menu choice, book details, login)
 import java.util.ArrayList;
+import java.util.InputMismatchException;
+import java.util.Iterator;
 import java.util.Scanner;
 
 // FileReader, FileWriter, etc. — save and load books from books.txt
@@ -7,6 +9,7 @@ import java.io.*;
 
 // LocalDate — store today's date when a book is issued
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Main.java
@@ -46,11 +49,10 @@ public class Main {
 
         int choice;
 
-        // Repeat menu until user chooses 9 (Exit)
+        // Repeat menu until user chooses 10 (Exit)
         do {
             showMenu();
-            System.out.print("Enter Choice : ");
-            choice = sc.nextInt();
+            choice = readInt("Enter Choice : ");
 
             // Run the action matching the user's menu number
             switch (choice) {
@@ -88,6 +90,10 @@ public class Main {
                     break;
 
                 case 9:
+                    removeBook();
+                    break;
+
+                case 10:
                     saveBooks();
                     System.out.println("Thank You For Using Library Management System");
                     break;
@@ -96,7 +102,7 @@ public class Main {
                     System.out.println("Invalid Choice!");
             }
 
-        } while (choice != 9);
+        } while (choice != 10);
     }
 
     /** Prints the main menu options (1–9). */
@@ -110,7 +116,8 @@ public class Main {
         System.out.println("6. Return Book");
         System.out.println("7. Search By Author");
         System.out.println("8. Search Book By Language");
-        System.out.println("9. Exit");
+        System.out.println("9. Remove Book");
+        System.out.println("10. Exit");
     }
 
     /**
@@ -176,13 +183,37 @@ public class Main {
     }
 
     /**
+     * Reads an integer, re-prompting instead of crashing when the user
+     * types something non-numeric. Consumes the trailing newline.
+     */
+    static int readInt(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            try {
+                int value = sc.nextInt();
+                sc.nextLine(); // consume leftover newline after nextInt()
+                return value;
+            } catch (InputMismatchException e) {
+                sc.nextLine(); // discard the bad input and try again
+                System.out.println("Please enter a valid number.");
+            }
+        }
+    }
+
+    /**
      * Menu option 1 — ask user for book details and add to the list.
      */
     static void addBook() {
 
-        System.out.print("Enter Book ID : ");
-        int id = sc.nextInt();
-        sc.nextLine(); // consume leftover newline after nextInt()
+        int id = readInt("Enter Book ID : ");
+
+        // Book IDs must stay unique — search/issue/return look books up by ID
+        for (Book b : books) {
+            if (b.bookId == id) {
+                System.out.println("A book with ID " + id + " already exists!");
+                return;
+            }
+        }
 
         System.out.print("Enter Book Name : ");
         String name = sc.nextLine();
@@ -192,6 +223,12 @@ public class Main {
 
         System.out.print("Enter Language : ");
         String language = sc.nextLine();
+
+        // books.txt is comma-separated — a comma in a field would corrupt it
+        if (name.contains(",") || author.contains(",") || language.contains(",")) {
+            System.out.println("Name, author and language must not contain commas!");
+            return;
+        }
 
         books.add(new Book(id, name, author, language));
         saveBooks(); // persist to file immediately
@@ -219,7 +256,6 @@ public class Main {
      */
     static void searchBookByName() {
 
-        sc.nextLine(); // clear buffer before reading a full line
         System.out.print("Enter Book Name (or part of name) : ");
         String searchName = sc.nextLine().trim();
 
@@ -242,8 +278,7 @@ public class Main {
      */
     static void searchBookById() {
 
-        System.out.print("Enter Book ID : ");
-        int id = sc.nextInt();
+        int id = readInt("Enter Book ID : ");
 
         for (Book b : books) {
             if (b.bookId == id) {
@@ -260,9 +295,7 @@ public class Main {
      */
     static void issueBook() {
 
-        System.out.print("Enter Book ID to Issue : ");
-        int id = sc.nextInt();
-        sc.nextLine();
+        int id = readInt("Enter Book ID to Issue : ");
 
         for (Book b : books) {
             if (b.bookId == id) {
@@ -293,23 +326,28 @@ public class Main {
      */
     static void returnBook() {
 
-        System.out.print("Enter Book ID to Return : ");
-        int id = sc.nextInt();
+        int id = readInt("Enter Book ID to Return : ");
 
         for (Book b : books) {
             if (b.bookId == id) {
 
                 if (b.isIssued) {
 
-                    System.out.print("Enter Days Late : ");
-                    int days = sc.nextInt();
-
-                    int fine = 0;
-                    // Fine only if returned after 7 days
-                    if (days > 7) {
-                        fine = (days - 7) * 10;
+                    // Fine is calculated from the stored issue date:
+                    // free for the first 7 days, then Rs.10 per extra day.
+                    int daysLate;
+                    try {
+                        LocalDate issuedOn = LocalDate.parse(b.issueDate);
+                        long daysKept = ChronoUnit.DAYS.between(issuedOn, LocalDate.now());
+                        daysLate = (int) Math.max(0, daysKept - 7);
+                        System.out.println("Issued On : " + b.issueDate + " | Days Kept : " + daysKept);
+                    } catch (Exception e) {
+                        // Old records without a valid date — ask manually
+                        int days = readInt("Enter Days Late : ");
+                        daysLate = Math.max(0, days - 7);
                     }
 
+                    int fine = daysLate * 10;
                     System.out.println("Fine Amount : Rs." + fine);
 
                     // Clear issue status so book is available again
@@ -334,14 +372,13 @@ public class Main {
      */
     static void searchByAuthor() {
 
-        sc.nextLine();
         System.out.print("Enter Author Name : ");
         String author = sc.nextLine();
 
         boolean found = false;
 
         for (Book b : books) {
-            if (b.author.equalsIgnoreCase(author)) {
+            if (b.author.toLowerCase().contains(author.trim().toLowerCase())) {
                 b.displayBook();
                 found = true;
             }
@@ -353,11 +390,30 @@ public class Main {
     }
 
     /**
+     * Menu option 9 — remove a book from the library by ID.
+     */
+    static void removeBook() {
+
+        int id = readInt("Enter Book ID to Remove : ");
+
+        Iterator<Book> it = books.iterator();
+        while (it.hasNext()) {
+            if (it.next().bookId == id) {
+                it.remove();
+                saveBooks(); // persist to file immediately
+                System.out.println("Book Removed Successfully!");
+                return;
+            }
+        }
+
+        System.out.println("Book Not Found!");
+    }
+
+    /**
      * Menu option 8 — list all books in a given language (case-insensitive).
      */
     static void displayBooksByLanguage() {
 
-        sc.nextLine();
         System.out.print("Enter Language : ");
         String lang = sc.nextLine();
 
@@ -431,42 +487,46 @@ public class Main {
                     continue;
                 }
 
-                Book b;
+                try {
+                    Book b;
 
-                // New format: id, name, author, language, isIssued, issuedTo, issueDate
-                if (data.length >= 4 && !data[3].equalsIgnoreCase("true")
-                        && !data[3].equalsIgnoreCase("false")) {
-                    b = new Book(
-                        Integer.parseInt(data[0].trim()),
-                        data[1].trim(),
-                        data[2].trim(),
-                        data[3].trim()
-                    );
-                } else {
-                    // Old format without language: id, name, author, isIssued, ...
-                    b = new Book(
-                        Integer.parseInt(data[0].trim()),
-                        data[1].trim(),
-                        data[2].trim(),
-                        "Unknown"
-                    );
+                    // New format: id, name, author, language, isIssued, issuedTo, issueDate
+                    if (data.length >= 4 && !data[3].equalsIgnoreCase("true")
+                            && !data[3].equalsIgnoreCase("false")) {
+                        b = new Book(
+                            Integer.parseInt(data[0].trim()),
+                            data[1].trim(),
+                            data[2].trim(),
+                            data[3].trim()
+                        );
+                    } else {
+                        // Old format without language: id, name, author, isIssued, ...
+                        b = new Book(
+                            Integer.parseInt(data[0].trim()),
+                            data[1].trim(),
+                            data[2].trim(),
+                            "Unknown"
+                        );
+                    }
+
+                    // Parse issued flag and borrower fields depending on column count
+                    if (data.length >= 7) {
+                        b.isIssued = Boolean.parseBoolean(data[4].trim());
+                        b.issuedTo = data[5].trim();
+                        b.issueDate = data[6].trim();
+                    } else if (data.length >= 6) {
+                        // Old 6-field file: no language column
+                        b.isIssued = Boolean.parseBoolean(data[3].trim());
+                        b.issuedTo = data[4].trim();
+                        b.issueDate = data[5].trim();
+                    } else if (data.length >= 4) {
+                        b.isIssued = Boolean.parseBoolean(data[3].trim());
+                    }
+
+                    books.add(b);
+                } catch (NumberFormatException e) {
+                    continue; // skip malformed line instead of losing the rest of the file
                 }
-
-                // Parse issued flag and borrower fields depending on column count
-                if (data.length >= 7) {
-                    b.isIssued = Boolean.parseBoolean(data[4].trim());
-                    b.issuedTo = data[5].trim();
-                    b.issueDate = data[6].trim();
-                } else if (data.length >= 6) {
-                    // Old 6-field file: no language column
-                    b.isIssued = Boolean.parseBoolean(data[3].trim());
-                    b.issuedTo = data[4].trim();
-                    b.issueDate = data[5].trim();
-                } else if (data.length >= 4) {
-                    b.isIssued = Boolean.parseBoolean(data[3].trim());
-                }
-
-                books.add(b);
             }
 
             br.close();

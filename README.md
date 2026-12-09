@@ -10,6 +10,8 @@ The Library Management System is a console application built in Java to simplify
 
 The project demonstrates the use of Java programming concepts such as classes, objects, collections, file handling, exception handling, loops, and conditional statements.
 
+![Library Management System — portfolio card](docs/card-screenshot.png)
+
 ---
 
 # ✨ Features
@@ -22,9 +24,12 @@ The project demonstrates the use of Java programming concepts such as classes, o
 * 🌐 Search Book by Language
 * 📤 Issue a Book
 * 📥 Return a Book
+* 💸 Late Fine Calculated From the Stored Issue Date (₹10/day after 7 days)
 * 💾 Automatic Data Saving
 * 📂 Load Existing Books from File at Startup
-* 🗑 Remove Books (if implemented)
+* 🗑 Remove Books
+* 🆔 Duplicate Book ID Check
+* 🔐 Login (demo credentials: `admin` / `1234`)
 * ❌ Input Validation
 * 🖥 Simple Console Menu
 
@@ -46,7 +51,7 @@ The project demonstrates the use of Java programming concepts such as classes, o
 # 📂 Project Structure
 
 ```text
-LibraryManagement/
+library-management-system/
 │
 ├── Main.java          # Main program and menu
 ├── Book.java          # Book class
@@ -73,7 +78,7 @@ LibraryManagement/
 Clone the repository.
 
 ```bash
-git clone https://github.com/Atharva2565-glitch/LibraryManagement.git
+git clone https://github.com/Atharva2565-glitch/library-management-system.git
 ```
 
 ---
@@ -110,16 +115,24 @@ java Main
 
 ---
 
+# 🔐 Login
+
+Demo credentials — username: `admin`, password: `1234`. Wrong credentials exit the program. Run the app from the project folder so it finds `books.txt` (created automatically with 31 sample books on first run).
+
 # 📋 Sample Menu
 
 ```text
-========== Library Management System ==========
+========== LIBRARY MANAGEMENT SYSTEM ==========
 1. Add Book
 2. Display Books
-3. Search Book
-4. Issue Book
-5. Return Book
-6. Exit
+3. Search Book By Name
+4. Search Book By ID
+5. Issue Book
+6. Return Book
+7. Search By Author
+8. Search Book By Language
+9. Remove Book
+10. Exit
 ===============================================
 ```
 
@@ -136,6 +149,8 @@ Each record contains:
 * Author Name
 * Language
 * Issue Status
+* Issued To (student name, when issued)
+* Issue Date (when issued — used to calculate the late fine on return)
 
 Data is automatically loaded whenever the program starts and saved whenever changes are made.
 
@@ -163,11 +178,9 @@ Data is automatically loaded whenever the program starts and saved whenever chan
 * Login Authentication
 * Database Integration (MySQL)
 * Book Categories
-* Fine Calculation
 * Student Management
 * Admin Panel
 * Barcode Support
-* Due Date Tracking
 * Email Notifications
 
 ---
